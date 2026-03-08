@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Jam Interaktif Edukatif</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/1055/1055646.png" type="image/png">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #fef9c3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      right: 20px;
+      background: #facc15;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-weight: bold;
+      color: #78350f;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .clock {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border: 10px solid #facc15;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      cursor: grab;
+    }
+
+    .hand.hour {
+      width: 6px;
+      height: 70px;
+      background: #0f766e;
+      border-radius: 4px;
+      z-index: 2;
+    }
+
+    .hand.minute {
+      width: 4px;
+      height: 100px;
+      background: #10b981;
+      border-radius: 4px;
+      z-index: 1;
+    }
+
+    .center {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #facc15;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+    }
+
+    #question {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    #checkBtn {
+      padding: 10px 20px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .number-hour, .number-minute, .minute-dot-container {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    .number-hour span {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      font-weight: bold;
+      color: #78350f;
+    }
+
+    .number-minute span {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 10px;
+      color: #a16207;
+    }
+
+    .minute-dot {
+      position: absolute;
+      background: #9ca3af;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .minute-dot.small {
+      width: 3px;
+      height: 3px;
+    }
+
+    .minute-dot.big {
+      width: 6px;
+      height: 6px;
+      background: #374151;
+    }
+
+    #popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fef08a;
+      border: 3px dashed #facc15;
+      padding: 20px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #4d7c0f;
+      border-radius: 16px;
+      display: none;
+      z-index: 10;
+      animation: bounce 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes bounce {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      100% { transform: translate(-50%, -52%) scale(1.05); }
+    }
+
+    #loader {
+      display: none;
+      margin-top: 10px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    #confetti {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 20;
+      background: transparent;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: <span id="scoreValue">0</span></div>
+  <div id="question">What time is it?</div>
+  <div class="clock">
+    <div class="number-hour" id="hours"></div>
+    <div class="number-minute" id="minutes"></div>
+    <div class="minute-dot-container" id="dots"></div>
+    <div class="hand hour" id="hourHand"></div>
+    <div class="hand minute" id="minuteHand"></div>
+    <div class="center"></div>
+  </div>
+  <div id="popup"></div>
+  <div id="loader">⏳ Generate new question..</div>
+  <button id="checkBtn">Check</button>
+  <canvas id="confetti"></canvas>
+
+  <!-- Suara -->
+  <audio id="benarSound" src="https://assets.mixkit.co/active_storage/sfx/2066/2066.wav"></audio>
+  <audio id="salahSound" src="https://assets.mixkit.co/active_storage/sfx/2042/2042.wav"></audio>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    let targetHour = 0;
+    let targetMinute = 0;
+    let score = 0;
+
+    const hourHand = document.getElementById("hourHand");
+    const minuteHand = document.getElementById("minuteHand");
+    const questionEl = document.getElementById("question");
+    const popup = document.getElementById("popup");
+    const loader = document.getElementById("loader");
+    const benarSound = document.getElementById("benarSound");
+    const salahSound = document.getElementById("salahSound");
+    const scoreEl = document.getElementById("scoreValue");
+    const center = 150;
+
+    function showPopup(text, duration) {
+      popup.innerText = text;
+      popup.style.display = "block";
+      setTimeout(() => {
+        popup.style.display = "none";
+      }, duration);
+    }
+
+    function randomTime() {
+      loader.style.display = "block";
+      setTimeout(() => {
+        targetHour = Math.floor(Math.random() * 12);
+        targetMinute = Math.floor(Math.random() * 12) * 5;
+        questionEl.innerText = `Show this time ${targetHour === 0 ? 12 : targetHour}.${targetMinute.toString().padStart(2, '0')}`;
+        loader.style.display = "none";
+      }, 1000);
+    }
+
+    function angleToTime() {
+      const hourTransform = parseFloat(hourHand.style.transform.replace(/[^0-9.-]/g, '')) % 360;
+      const minuteTransform = parseFloat(minuteHand.style.transform.replace(/[^0-9.-]/g, '')) % 360;
+      let hour = Math.round(((hourTransform + 360) % 360) / 30) % 12;
+      let minute = Math.round(((minuteTransform + 360) % 360) / 6) % 60;
+      return { hour, minute };
+    }
+
+    function fireConfetti() {
+      confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    }
+
+    function checkAnswer() {
+      const { hour, minute } = angleToTime();
+      const isCorrect = hour === targetHour && minute === targetMinute;
+      const checkBtn = document.getElementById("checkBtn");
+
+      checkBtn.disabled = true;
+      checkBtn.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/189/189792.png" width="20" style="vertical-align:middle; margin-right:8px;">Memeriksa...';
+      checkBtn.style.opacity = 0.5;
+      loader.style.display = "block";
+
+      if (isCorrect) {
+        score++;
+        scoreEl.textContent = score;
+        benarSound.play();
+        showPopup("🎉 Yeay! Benar Sekali!", 1000);
+        fireConfetti();
+        setTimeout(() => {
+          randomTime();
+          checkBtn.disabled = false;
+          checkBtn.innerHTML = 'Check';
+          checkBtn.style.opacity = 1;
+          loader.style.display = "none";
+        }, 4000);
+      } else {
+        salahSound.play();
+        showPopup("😅 Ups, belum tepat. Coba lagi ya!", 1000);
+        setTimeout(() => {
+          checkBtn.disabled = false;
+          checkBtn.innerHTML = 'Check';
+          checkBtn.style.opacity = 1;
+          loader.style.display = "none";
+        }, 2000);
+      }
+    }
+
+    function enableRotation(hand) {
+      let isDragging = false;
+      hand.addEventListener('mousedown', () => isDragging = true);
+      document.addEventListener('mouseup', () => isDragging = false);
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const rect = hand.parentElement.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dx = e.clientX - centerX;
+        const dy = e.clientY - centerY;
+        const angle = Math.atan2(dx, -dy) * (180 / Math.PI);
+        hand.style.transform = `rotate(${angle}deg)`;
+      });
+    }
+
+    function createClockNumbers() {
+      const hourContainer = document.getElementById("hours");
+      for (let i = 1; i <= 12; i++) {
+        const angle = (i - 3) * (Math.PI * 2) / 12;
+        const x = center + Math.cos(angle) * 95;
+        const y = center + Math.sin(angle) * 95;
+        const span = document.createElement("span");
+        span.innerText = i;
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+        hourContainer.appendChild(span);
+      }
+      const minuteContainer = document.getElementById("minutes");
+      for (let i = 5; i <= 60; i += 5) {
+        const angle = ((i / 5) - 3) * (Math.PI * 2) / 12;
+        const x = center + Math.cos(angle) * 130;
+        const y = center + Math.sin(angle) * 130;
+        const span = document.createElement("span");
+        span.innerText = i;
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+        minuteContainer.appendChild(span);
+      }
+      const dotContainer = document.getElementById("dots");
+      for (let i = 0; i < 60; i++) {
+        const angle = (i - 15) * (Math.PI * 2) / 60;
+        const x = center + Math.cos(angle) * 110;
+        const y = center + Math.sin(angle) * 110;
+        const dot = document.createElement("div");
+        dot.classList.add("minute-dot");
+        dot.classList.add(i % 5 === 0 ? "big" : "small");
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dotContainer.appendChild(dot);
+      }
+    }
+
+    enableRotation(hourHand);
+    enableRotation(minuteHand);
+    document.getElementById("checkBtn").addEventListener("click", checkAnswer);
+    hourHand.style.transform = "rotate(0deg)";
+    minuteHand.style.transform = "rotate(0deg)";
+    createClockNumbers();
+    randomTime();
+  </script>
+</body>
+</html>
