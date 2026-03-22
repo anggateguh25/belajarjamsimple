@@ -113,13 +113,13 @@
             transform-origin: bottom center;
         }
 
-        .sun, .moon {
+         .sun, .moon {
             position: absolute;
             /* font-size responsif: 10% dari lebar viewport, min 50px max 100px */
             font-size: clamp(50px, 10vw, 100px);
             /* posisi relatif terhadap ukuran font agar tetap di busur */
             left: -0.5em;
-            top: -3.8em;
+            top: calc(-3.8em - 100px);
             text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
         }
         .moon { color: #f9d71c; }
