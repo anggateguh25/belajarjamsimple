@@ -1,566 +1,347 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Belajar Waktu ⏰</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <title>Jam Interaktif Edukatif</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/1055/1055646.png" type="image/png">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #fef9c3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-        }
+    #score {
+      position: absolute;
+      top: 10px;
+      right: 20px;
+      background: #facc15;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-weight: bold;
+      color: #78350f;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
 
-        body {
-            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', sans-serif;
-            background-color: #f7f9fc;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            min-height: 100dvh;
-            color: #333;
-        }
+    .clock {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border: 10px solid #facc15;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
 
-        /* ----- AREA LANGIT & PEMANDANGAN ----- */
-        .scene {
-            position: relative;
-            width: 100%;
-            flex: 0 0 auto;
-            height: 45vh;
-            height: 45dvh;
-            max-height: 420px;
-            min-height: 200px;
-            overflow: hidden;
-            background: #aad5eb;
-        }
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      cursor: grab;
+    }
 
-        .sky-layer {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            transition: opacity 0.1s;
-            pointer-events: none;
-        }
-        #sunset-sky {
-            background: linear-gradient(to bottom, #ffac81, #ff928b);
-            opacity: 0;
-        }
-        #night-sky {
-            background: linear-gradient(to bottom, #112d3c, #1a4d6b, #1d6a8b);
-            opacity: 0;
-        }
+    .hand.hour {
+      width: 6px;
+      height: 70px;
+      background: #0f766e;
+      border-radius: 4px;
+      z-index: 2;
+    }
 
-        .stars {
-            position: absolute;
-            width: 100%; height: 100%;
-            background-image: radial-gradient(white 1.5px, transparent 1.5px);
-            background-size: 60px 60px;
-            opacity: 0.6;
-        }
+    .hand.minute {
+      width: 4px;
+      height: 100px;
+      background: #10b981;
+      border-radius: 4px;
+      z-index: 1;
+    }
 
-        /* Awan */
-        .clouds {
-            position: absolute;
-            top: 15px;
-            width: 100%;
-            height: 100px;
-            opacity: 0.8;
-            pointer-events: none;
-        }
-        .cloud {
-            position: absolute;
-            background: white;
-            border-radius: 100px;
-            animation: moveClouds linear infinite;
-        }
-        .cloud::before, .cloud::after {
-            content: '';
-            position: absolute;
-            background: white;
-            border-radius: 100px;
-        }
-        .cloud-1 {
-            width: 80px; height: 32px; top: 10px; left: 20%;
-            animation-duration: 25s;
-        }
-        .cloud-1::before { width: 40px; height: 40px; top: -20px; left: 8px; }
-        .cloud-1::after  { width: 32px; height: 32px; top: -12px; left: 40px; }
-        .cloud-2 {
-            width: 100px; height: 40px; top: 40px; left: 60%;
-            animation-duration: 30s; animation-delay: -5s;
-        }
-        .cloud-2::before { width: 50px; height: 50px; top: -25px; left: 12px; }
-        .cloud-2::after  { width: 40px; height: 40px; top: -16px; left: 45px; }
+    .center {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #facc15;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+    }
 
-        @keyframes moveClouds {
-            from { left: 100%; }
-            to   { left: -150px; }
-        }
+    #question {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
 
-        /* Poros Matahari & Bulan — ukuran pivot dan posisi emoji ikut layar */
-        .celestial-pivot {
-            position: absolute;
-            bottom: -50px;
-            left: 50%;
-            width: 0; height: 0;
-            z-index: 1;
-            transform-origin: bottom center;
-        }
+    #checkBtn {
+      padding: 10px 20px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
 
-         .sun, .moon {
-            position: absolute;
-            /* font-size responsif: 10% dari lebar viewport, min 50px max 100px */
-            font-size: clamp(50px, 10vw, 100px);
-            /* posisi relatif terhadap ukuran font agar tetap di busur */
-            left: -0.5em;
-            top: calc(-3.8em - 100px);
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
-        }
-        .moon { color: #f9d71c; }
+    .number-hour, .number-minute, .minute-dot-container {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
 
-        /* Pemandangan bukit */
-        .landscape {
-            position: absolute;
-            bottom: -60px;
-            left: -15%;
-            width: 130%;
-            height: 160px;
-            background: #27ae60;
-            border-radius: 50% 50% 0 0;
-            z-index: 2;
-            border-top: 5px solid #1f8b4d;
-        }
-        .landscape-2 {
-            position: absolute;
-            bottom: -40px;
-            right: -25%;
-            width: 90%;
-            height: 130px;
-            background: #1f8b4d;
-            border-radius: 50% 50% 0 0;
-            z-index: 3;
-        }
+    .number-hour span {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      font-weight: bold;
+      color: #78350f;
+    }
 
-        /* Elemen pemandangan — bottom diset oleh JS agar selalu nempel bukit */
-        .scene-item {
-            position: absolute;
-            z-index: 4;
-            pointer-events: none;
-        }
-        .house  { left: 15%;  font-size: clamp(50px, 12vw, 100px); }
-        .tree-1 { left: 40%;  font-size: clamp(55px, 13vw, 110px); }
-        .tree-2 { right: 20%; font-size: clamp(50px, 12vw, 100px); }
-        .cat    { left: 60%;  font-size: clamp(28px, 6vw, 50px);
-                  animation: wagTail 2s infinite ease-in-out; }
+    .number-minute span {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 10px;
+      color: #a16207;
+    }
 
-        @keyframes wagTail {
-            0%, 100% { transform: rotate(-5deg); }
-            50%       { transform: rotate(5deg);  }
-        }
+    .minute-dot {
+      position: absolute;
+      background: #9ca3af;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
 
-        /* Burung */
-        .birds {
-            position: absolute;
-            top: 80px;
-            width: 100%;
-            display: none;
-            z-index: 1;
-            pointer-events: none;
-        }
-        .bird {
-            position: absolute;
-            font-size: clamp(16px, 4vw, 24px);
-            animation: flyBirds 12s linear infinite;
-        }
-        .bird-1 { left: 10%; top: 10px;  animation-duration: 12s; }
-        .bird-2 { left: 30%; top: -20px; animation-duration: 15s; animation-delay: 2s; }
-        .bird-3 { left: 15%; top: 40px;  animation-duration: 10s; animation-delay: 1s; }
+    .minute-dot.small {
+      width: 3px;
+      height: 3px;
+    }
 
-        @keyframes flyBirds {
-            0%   { transform: translateX(-100%) scaleX(1); }
-            100% { transform: translateX(110vw)  scaleX(1); }
-        }
+    .minute-dot.big {
+      width: 6px;
+      height: 6px;
+      background: #374151;
+    }
 
-        /* ----- AREA JAM INTERAKTIF ----- */
-        .controls {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            z-index: 10;
-            background: rgba(255,255,255,0.7);
-            border-radius: 30px 30px 0 0;
-            /* padding responsif */
-            padding: clamp(8px, 2vh, 20px) clamp(8px, 3vw, 20px);
-            box-shadow: 0 -10px 30px rgba(0,0,0,0.05);
-            overflow: hidden;
-            gap: clamp(6px, 1.5vh, 14px);
-        }
+    #popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fef08a;
+      border: 3px dashed #facc15;
+      padding: 20px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #4d7c0f;
+      border-radius: 16px;
+      display: none;
+      z-index: 10;
+      animation: bounce 0.6s ease-in-out infinite alternate;
+    }
 
-        /* Jam digital */
-        .digital-clock {
-            font-size: clamp(1.4rem, 6vw, 2.8rem);
-            font-weight: bold;
-            color: #333;
-            background: white;
-            padding: clamp(8px, 2vw, 15px) clamp(16px, 5vw, 35px);
-            border-radius: 25px;
-            border: clamp(3px, 1vw, 6px) solid #ffd700;
-            box-shadow: 0 8px 18px rgba(0,0,0,0.1);
-            text-align: center;
-            white-space: nowrap;
-        }
+    @keyframes bounce {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      100% { transform: translate(-50%, -52%) scale(1.05); }
+    }
 
-        /* Jam analog — ukuran pakai vmin agar proporsional di portrait & landscape */
-        .clock {
-            position: relative;
-            /* clamp: min 180px, ideal 50vmin, max 270px */
-            width:  clamp(180px, 50vmin, 270px);
-            height: clamp(180px, 50vmin, 270px);
-            background: white;
-            border-radius: 50%;
-            border: clamp(8px, 2vmin, 14px) solid #f39c12;
-            box-shadow: 0 12px 25px rgba(0,0,0,0.2);
-            touch-action: none;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
+    #loader {
+      display: none;
+      margin-top: 10px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
 
-        .number {
-            position: absolute;
-            font-size: clamp(14px, 4vmin, 24px);
-            font-weight: bold;
-            color: #333;
-            width: 100%;
-            text-align: center;
-            height: 100%;
-            top: 0; left: 0;
-            pointer-events: none;
-        }
-        .number span {
-            display: inline-block;
-            margin-top: clamp(8px, 2vmin, 15px);
-        }
-
-        .center-dot {
-            position: absolute;
-            top: 50%; left: 50%;
-            width:  clamp(14px, 3.5vmin, 22px);
-            height: clamp(14px, 3.5vmin, 22px);
-            background: #2c3e50;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 5;
-            border: clamp(2px, 0.8vmin, 4px) solid #ffd700;
-        }
-
-        .hand {
-            position: absolute;
-            bottom: 50%; left: 50%;
-            transform-origin: bottom;
-            border-radius: 12px;
-            z-index: 4;
-            pointer-events: none;
-        }
-
-        .hour-hand {
-            width:  clamp(6px,  1.5vmin, 10px);
-            height: clamp(45px, 14vmin, 75px);
-            background: #e74c3c;
-            margin-left: clamp(-3px, -0.75vmin, -5px);
-        }
-
-        .minute-hand {
-            width:  clamp(4px,  1vmin, 7px);
-            height: clamp(65px, 20vmin, 110px);
-            background: #3498db;
-            margin-left: clamp(-2px, -0.5vmin, -3.5px);
-        }
-
-        .instruction {
-            font-size: clamp(0.85rem, 3.5vw, 1.3rem);
-            color: #555;
-            text-align: center;
-            padding: 0 8px;
-        }
-    </style>
+    #confetti {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 20;
+      background: transparent;
+      display: none;
+    }
+  </style>
 </head>
 <body>
+  <div id="score">Score: <span id="scoreValue">0</span></div>
+  <div id="question">What time is it?</div>
+  <div class="clock">
+    <div class="number-hour" id="hours"></div>
+    <div class="number-minute" id="minutes"></div>
+    <div class="minute-dot-container" id="dots"></div>
+    <div class="hand hour" id="hourHand"></div>
+    <div class="hand minute" id="minuteHand"></div>
+    <div class="center"></div>
+  </div>
+  <div id="popup"></div>
+  <div id="loader">⏳ Generate new question..</div>
+  <button id="checkBtn">Check</button>
+  <canvas id="confetti"></canvas>
 
-    <div class="scene">
-        <div id="sunset-sky" class="sky-layer"></div>
-        <div id="night-sky" class="sky-layer">
-            <div class="stars"></div>
-        </div>
+  <!-- Suara -->
+  <audio id="benarSound" src="https://assets.mixkit.co/active_storage/sfx/2066/2066.wav"></audio>
+  <audio id="salahSound" src="https://assets.mixkit.co/active_storage/sfx/2042/2042.wav"></audio>
 
-        <div class="clouds">
-            <div class="cloud cloud-1"></div>
-            <div class="cloud cloud-2"></div>
-        </div>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    let targetHour = 0;
+    let targetMinute = 0;
+    let score = 0;
 
-        <div class="birds" id="birds">
-            <div class="bird bird-1">🐦</div>
-            <div class="bird bird-2">🐦</div>
-            <div class="bird bird-3">🐦</div>
-        </div>
+    const hourHand = document.getElementById("hourHand");
+    const minuteHand = document.getElementById("minuteHand");
+    const questionEl = document.getElementById("question");
+    const popup = document.getElementById("popup");
+    const loader = document.getElementById("loader");
+    const benarSound = document.getElementById("benarSound");
+    const salahSound = document.getElementById("salahSound");
+    const scoreEl = document.getElementById("scoreValue");
+    const center = 150;
 
-        <div class="celestial-pivot" id="sun-pivot">
-            <div class="sun">☀️</div>
-        </div>
-        <div class="celestial-pivot" id="moon-pivot">
-            <div class="moon">🌛</div>
-        </div>
+    function showPopup(text, duration) {
+      popup.innerText = text;
+      popup.style.display = "block";
+      setTimeout(() => {
+        popup.style.display = "none";
+      }, duration);
+    }
 
-        <div class="landscape"></div>
-        <div class="landscape-2"></div>
+    function randomTime() {
+      loader.style.display = "block";
+      setTimeout(() => {
+        targetHour = Math.floor(Math.random() * 12);
+        targetMinute = Math.floor(Math.random() * 12) * 5;
+        questionEl.innerText = `Show this time ${targetHour === 0 ? 12 : targetHour}.${targetMinute.toString().padStart(2, '0')}`;
+        loader.style.display = "none";
+      }, 1000);
+    }
 
-        <div class="scene-item house">🏠</div>
-        <div class="scene-item tree-1">🌳</div>
-        <div class="scene-item tree-2">🌲</div>
-        <div class="scene-item cat">🐈</div>
-    </div>
+    function angleToTime() {
+      const hourTransform = parseFloat(hourHand.style.transform.replace(/[^0-9.-]/g, '')) % 360;
+      const minuteTransform = parseFloat(minuteHand.style.transform.replace(/[^0-9.-]/g, '')) % 360;
+      let hour = Math.round(((hourTransform + 360) % 360) / 30) % 12;
+      let minute = Math.round(((minuteTransform + 360) % 360) / 6) % 60;
+      return { hour, minute };
+    }
 
-    <div class="controls">
-        <div class="digital-clock" id="digital-clock">12:00 Siang</div>
+    function fireConfetti() {
+      confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    }
 
-        <div class="clock" id="clock">
-            <div class="number" style="transform: rotate(30deg)"><span style="transform: rotate(-30deg)">1</span></div>
-            <div class="number" style="transform: rotate(60deg)"><span style="transform: rotate(-60deg)">2</span></div>
-            <div class="number" style="transform: rotate(90deg)"><span style="transform: rotate(-90deg)">3</span></div>
-            <div class="number" style="transform: rotate(120deg)"><span style="transform: rotate(-120deg)">4</span></div>
-            <div class="number" style="transform: rotate(150deg)"><span style="transform: rotate(-150deg)">5</span></div>
-            <div class="number" style="transform: rotate(180deg)"><span style="transform: rotate(-180deg)">6</span></div>
-            <div class="number" style="transform: rotate(210deg)"><span style="transform: rotate(-210deg)">7</span></div>
-            <div class="number" style="transform: rotate(240deg)"><span style="transform: rotate(-240deg)">8</span></div>
-            <div class="number" style="transform: rotate(270deg)"><span style="transform: rotate(-270deg)">9</span></div>
-            <div class="number" style="transform: rotate(300deg)"><span style="transform: rotate(-300deg)">10</span></div>
-            <div class="number" style="transform: rotate(330deg)"><span style="transform: rotate(-330deg)">11</span></div>
-            <div class="number" style="transform: rotate(360deg)"><span style="transform: rotate(-360deg)">12</span></div>
+    function checkAnswer() {
+      const { hour, minute } = angleToTime();
+      const isCorrect = hour === targetHour && minute === targetMinute;
+      const checkBtn = document.getElementById("checkBtn");
 
-            <div class="hand hour-hand" id="hour-hand"></div>
-            <div class="hand minute-hand" id="minute-hand"></div>
-            <div class="center-dot"></div>
-        </div>
+      checkBtn.disabled = true;
+      checkBtn.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/189/189792.png" width="20" style="vertical-align:middle; margin-right:8px;">Memeriksa...';
+      checkBtn.style.opacity = 0.5;
+      loader.style.display = "block";
 
-        <div class="instruction">Putar jamnya dengan jarimu! 👆🐔🦗🐈</div>
-    </div>
+      if (isCorrect) {
+        score++;
+        scoreEl.textContent = score;
+        benarSound.play();
+        showPopup("🎉 Yeay! Benar Sekali!", 1000);
+        fireConfetti();
+        setTimeout(() => {
+          randomTime();
+          checkBtn.disabled = false;
+          checkBtn.innerHTML = 'Check';
+          checkBtn.style.opacity = 1;
+          loader.style.display = "none";
+        }, 4000);
+      } else {
+        salahSound.play();
+        showPopup("😅 Ups, belum tepat. Coba lagi ya!", 1000);
+        setTimeout(() => {
+          checkBtn.disabled = false;
+          checkBtn.innerHTML = 'Check';
+          checkBtn.style.opacity = 1;
+          loader.style.display = "none";
+        }, 2000);
+      }
+    }
 
-    <audio id="rooster-sound" preload="auto">
-        <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_2756811f59.mp3" type="audio/mpeg">
-    </audio>
-    <audio id="cricket-sound" preload="auto" loop>
-        <source src="https://cdn.pixabay.com/audio/2022/03/19/audio_d07e60bb23.mp3" type="audio/mpeg">
-    </audio>
+    function enableRotation(hand) {
+      let isDragging = false;
+      hand.addEventListener('mousedown', () => isDragging = true);
+      document.addEventListener('mouseup', () => isDragging = false);
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const rect = hand.parentElement.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dx = e.clientX - centerX;
+        const dy = e.clientY - centerY;
+        const angle = Math.atan2(dx, -dy) * (180 / Math.PI);
+        hand.style.transform = `rotate(${angle}deg)`;
+      });
+    }
 
-    <script>
-        const clock = document.getElementById('clock');
-        const hourHand = document.getElementById('hour-hand');
-        const minuteHand = document.getElementById('minute-hand');
-        const digitalClock = document.getElementById('digital-clock');
+    function createClockNumbers() {
+      const hourContainer = document.getElementById("hours");
+      for (let i = 1; i <= 12; i++) {
+        const angle = (i - 3) * (Math.PI * 2) / 12;
+        const x = center + Math.cos(angle) * 95;
+        const y = center + Math.sin(angle) * 95;
+        const span = document.createElement("span");
+        span.innerText = i;
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+        hourContainer.appendChild(span);
+      }
+      const minuteContainer = document.getElementById("minutes");
+      for (let i = 5; i <= 60; i += 5) {
+        const angle = ((i / 5) - 3) * (Math.PI * 2) / 12;
+        const x = center + Math.cos(angle) * 130;
+        const y = center + Math.sin(angle) * 130;
+        const span = document.createElement("span");
+        span.innerText = i;
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+        minuteContainer.appendChild(span);
+      }
+      const dotContainer = document.getElementById("dots");
+      for (let i = 0; i < 60; i++) {
+        const angle = (i - 15) * (Math.PI * 2) / 60;
+        const x = center + Math.cos(angle) * 110;
+        const y = center + Math.sin(angle) * 110;
+        const dot = document.createElement("div");
+        dot.classList.add("minute-dot");
+        dot.classList.add(i % 5 === 0 ? "big" : "small");
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dotContainer.appendChild(dot);
+      }
+    }
 
-        const sunPivot = document.getElementById('sun-pivot');
-        const moonPivot = document.getElementById('moon-pivot');
-        const sunsetSky = document.getElementById('sunset-sky');
-        const nightSky = document.getElementById('night-sky');
-        const birds = document.getElementById('birds');
-
-        const roosterAudio = document.getElementById('rooster-sound');
-        const cricketAudio = document.getElementById('cricket-sound');
-
-        let totalAngle = 360;
-        let lastAngle = 0;
-        let isDragging = false;
-
-        let playedRooster = false;
-        let currentCricketState = false;
-
-        function updateTime(e) {
-            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            let clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-            let rect = clock.getBoundingClientRect();
-            let cx = rect.left + rect.width / 2;
-            let cy = rect.top + rect.height / 2;
-
-            let angle = Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI) + 90;
-            if (angle < 0) angle += 360;
-
-            if (e.type === 'mousedown' || e.type === 'touchstart') {
-                lastAngle = angle;
-            }
-
-            let delta = angle - lastAngle;
-            if (delta > 180) delta -= 360;
-            if (delta < -180) delta += 360;
-
-            totalAngle += delta;
-            if (totalAngle < 0) totalAngle += 720;
-
-            lastAngle = angle;
-            // Posisikan scene-item tepat di atas puncak bukit secara real-time
-        function positionItems() {
-            const scene     = document.querySelector(".scene");
-            const landscape = document.querySelector(".landscape");
-            const sceneRect = scene.getBoundingClientRect();
-            const hillRect  = landscape.getBoundingClientRect();
-
-            // Jarak puncak bukit dari bawah scene
-            const hillPeakFromBottom = (sceneRect.bottom - hillRect.top) - 70;
-
-            const items = [
-                { sel: ".house",  extra: 0   },
-                { sel: ".tree-1", extra: 0   },
-                { sel: ".tree-2", extra: 0   },
-                { sel: ".cat",    extra: -12 },
-            ];
-            items.forEach(function({ sel, extra }) {
-                const el = document.querySelector(sel);
-                if (!el) return;
-                el.style.top    = "auto";
-                el.style.bottom = (hillPeakFromBottom + extra) + "px";
-            });
-        }
-
-        positionItems();
-        applyTime();
-        window.addEventListener("resize", positionItems);
-        }
-
-        function applyTime() {
-            let totalHours = totalAngle / 30;
-            let time24 = totalHours % 24;
-
-            let hours = Math.floor(time24);
-            let minutes = Math.floor((time24 - hours) * 60);
-
-            let displayHour = hours % 12 || 12;
-            let displayMin = minutes.toString().padStart(2, '0');
-
-            let period = "";
-            if (hours >= 4 && hours < 10) period = "Pagi";
-            else if (hours >= 10 && hours < 15) period = "Siang";
-            else if (hours >= 15 && hours < 18) period = "Sore";
-            else period = "Malam";
-
-            digitalClock.innerText = `${displayHour}:${displayMin} ${period}`;
-
-            hourHand.style.transform = `rotate(${totalAngle}deg)`;
-            minuteHand.style.transform = `rotate(${minutes * 6}deg)`;
-
-            let sunAngle = (time24 - 12) * 15;
-            sunPivot.style.transform = `rotate(${sunAngle}deg)`;
-
-            let moonAngle = sunAngle + 180;
-            moonPivot.style.transform = `rotate(${moonAngle}deg)`;
-
-            if (time24 >= 6 && time24 <= 18) {
-                if (time24 < 7) {
-                    nightSky.style.opacity = 1 - (time24 - 6);
-                } else if (time24 > 17) {
-                    nightSky.style.opacity = time24 - 17;
-                } else {
-                    nightSky.style.opacity = 0;
-                }
-            } else {
-                nightSky.style.opacity = 1;
-            }
-
-            let dawnDist = Math.abs(time24 - 6);
-            let duskDist = Math.abs(time24 - 18);
-
-            let sunsetOpacity = 0;
-            if (dawnDist < 1.5) sunsetOpacity = 1 - (dawnDist / 1.5);
-            if (duskDist < 1.5) sunsetOpacity = 1 - (duskDist / 1.5);
-            sunsetSky.style.opacity = sunsetOpacity;
-
-            if (hours >= 6 && hours < 10) {
-                birds.style.display = 'block';
-            } else {
-                birds.style.display = 'none';
-            }
-
-            if (hours === 6) {
-                if (!playedRooster) {
-                    roosterAudio.play();
-                    playedRooster = true;
-                }
-            } else {
-                playedRooster = false;
-                roosterAudio.pause();
-                roosterAudio.currentTime = 0;
-            }
-
-            let isNightForCrickets = (time24 < 6 || time24 > 18);
-            if (isNightForCrickets) {
-                if (!currentCricketState) {
-                    cricketAudio.play();
-                    currentCricketState = true;
-                }
-            } else {
-                if (currentCricketState) {
-                    cricketAudio.pause();
-                    currentCricketState = false;
-                }
-            }
-        }
-
-        function startDrag(e) {
-            isDragging = true;
-            updateTime(e);
-            e.preventDefault();
-        }
-
-        function doDrag(e) {
-            if (isDragging) updateTime(e);
-        }
-
-        function stopDrag() {
-            isDragging = false;
-        }
-
-        clock.addEventListener('mousedown', startDrag);
-        document.addEventListener('mousemove', doDrag);
-        document.addEventListener('mouseup', stopDrag);
-
-        clock.addEventListener('touchstart', startDrag, {passive: false});
-        document.addEventListener('touchmove', doDrag, {passive: false});
-        document.addEventListener('touchend', stopDrag);
-
-        // Posisikan scene-item tepat di atas puncak bukit secara real-time
-        function positionItems() {
-            const scene     = document.querySelector(".scene");
-            const landscape = document.querySelector(".landscape");
-            const sceneRect = scene.getBoundingClientRect();
-            const hillRect  = landscape.getBoundingClientRect();
-
-            // Jarak puncak bukit dari bawah scene
-            const hillPeakFromBottom = (sceneRect.bottom - hillRect.top) - 70;
-
-            const items = [
-                { sel: ".house",  extra: 0   },
-                { sel: ".tree-1", extra: 0   },
-                { sel: ".tree-2", extra: 0   },
-                { sel: ".cat",    extra: -12 },
-            ];
-            items.forEach(function({ sel, extra }) {
-                const el = document.querySelector(sel);
-                if (!el) return;
-                el.style.top    = "auto";
-                el.style.bottom = (hillPeakFromBottom + extra) + "px";
-            });
-        }
-
-        positionItems();
-        applyTime();
-        window.addEventListener("resize", positionItems);
-    </script>
+    enableRotation(hourHand);
+    enableRotation(minuteHand);
+    document.getElementById("checkBtn").addEventListener("click", checkAnswer);
+    hourHand.style.transform = "rotate(0deg)";
+    minuteHand.style.transform = "rotate(0deg)";
+    createClockNumbers();
+    randomTime();
+  </script>
 </body>
 </html>
